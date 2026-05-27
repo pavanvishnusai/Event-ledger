@@ -1,0 +1,50 @@
+services:
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "8000:8000"
+    environment:
+      ACCOUNT_SERVICE_URL: "http://account_service:8001"
+      GATEWAY_DB_PATH: "/app/data/gateway.db"
+    volumes:
+      - gateway_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      account_service:
+        condition: service_healthy
+
+  account_service:
+    build: ./services/account_service
+    ports:
+      - "8001:8001"
+    environment:
+      ACCOUNT_DB_PATH: "/app/data/account_service.db"
+    volumes:
+      - account_service_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  gateway_data:
+  account_service_data:
